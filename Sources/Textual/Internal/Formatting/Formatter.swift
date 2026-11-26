@@ -39,7 +39,7 @@ final class Formatter {
 
 extension Formatter {
   fileprivate func makeBlockNodes() -> [BlockNode] {
-    attributedString.blockNodes
+    attributedString.blockNodes.unwrappingSoleListItem()
   }
 
   enum InlineNode: Hashable {
@@ -227,6 +227,33 @@ extension Formatter.Block {
           )
         )
       )
+    }
+  }
+}
+
+// MARK: - Sole list item unwrapping
+
+extension Array where Element == Formatter.BlockNode {
+  /// 内容只落在一个列表项里（选区在某一项内、或列表项里的代码块）时，逐层去掉列表外壳，
+  /// 只留项内的块：列表符号 / 序号和缩进属于选区之外的结构，带出去只会在开头多出「  • 」。
+  /// 跨多项的内容保持列表结构不变。
+  fileprivate func unwrappingSoleListItem() -> [Formatter.BlockNode] {
+    var nodes = self
+    while nodes.count == 1, let item = nodes[0].soleListItem {
+      nodes = item.blocks
+    }
+    return nodes
+  }
+}
+
+extension Formatter.BlockNode {
+  /// 只含一项的列表里的那一项；其余块为 nil。
+  fileprivate var soleListItem: Formatter.ListItem? {
+    switch self {
+    case .orderedList(let children), .unorderedList(let children):
+      return children.count == 1 ? children[0] : nil
+    default:
+      return nil
     }
   }
 }
