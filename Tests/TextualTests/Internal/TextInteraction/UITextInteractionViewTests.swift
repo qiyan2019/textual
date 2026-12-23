@@ -1,4 +1,5 @@
 #if TEXTUAL_ENABLE_TEXT_SELECTION && canImport(UIKit)
+  import SwiftUI
   import Testing
   import UIKit
 
@@ -25,6 +26,32 @@
       #expect(!UITextInteractionView.tapShouldRequireFailure(of: UIPanGestureRecognizer()))
       #expect(!UITextInteractionView.tapShouldRequireFailure(of: UILongPressGestureRecognizer()))
       #expect(!UITextInteractionView.tapShouldRequireFailure(of: UIHoverGestureRecognizer()))
+    }
+
+    @Test
+    func menuItemPrecedesSystemActionsAndReceivesSelection() throws {
+      let model = try TextSelectionModel(fixtureName: "two-paragraphs-bidi")
+      let view = UITextInteractionView(
+        model: model, exclusionRects: [], openURL: OpenURLAction { _ in .handled })
+      let copy = UIAction(title: "Copy") { _ in }
+      var received: [String] = []
+      view.menuItem = TextSelectionMenuItem(title: "Ask") { received.append($0) }
+
+      // 没有选区时不出自定义项，点了也不触发
+      let start = TextRange(start: model.startPosition, end: model.startPosition)
+      #expect(view.editMenu(for: TextRangeBox(start), suggestedActions: [copy])?.children.count == 1)
+      view.performMenuItem()
+      #expect(received.isEmpty)
+
+      let range = TextRange(start: model.startPosition, end: model.endPosition)
+      model.selectedRange = range
+      let expected = try #require(model.selectedPlainText)
+      let menu = try #require(view.editMenu(for: TextRangeBox(range), suggestedActions: [copy]))
+      #expect(menu.children.map(\.title) == ["Ask", "Copy"])
+
+      view.performMenuItem()
+      #expect(received == [expected])
+      #expect(model.selectedRange == nil)
     }
   }
 #endif

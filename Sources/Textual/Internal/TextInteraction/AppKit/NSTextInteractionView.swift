@@ -14,6 +14,7 @@
     var model: TextSelectionModel
     var exclusionRects: [CGRect]
     var openURL: OpenURLAction
+    var menuItem: TextSelectionMenuItem?
 
     override var acceptsFirstResponder: Bool { true }
     override var isFlipped: Bool { true }
@@ -182,7 +183,7 @@
       model.selectedRange = model.wordRange(for: position)
     }
 
-    private func makeContextMenu() -> NSMenu {
+    func makeContextMenu() -> NSMenu {
       let contextMenu = NSMenu()
 
       guard let selectedRange = model.selectedRange, !selectedRange.isCollapsed else {
@@ -202,6 +203,17 @@
         } else {
           NSLocalizedString("Copy", bundle: .main, comment: "")
         }
+
+      if let menuItem {
+        contextMenu.addItem(
+          .init(
+            title: menuItem.title,
+            action: #selector(performMenuItem(_:)),
+            keyEquivalent: ""
+          )
+        )
+        contextMenu.addItem(.separator())
+      }
 
       contextMenu.addItem(
         .init(
@@ -255,6 +267,14 @@
     private func resetSelection() {
       model.selectedRange = nil
       selectionAnchor = nil
+    }
+
+    @objc private func performMenuItem(_ sender: Any?) {
+      guard let menuItem, let text = model.selectedPlainText else {
+        return
+      }
+      resetSelection()
+      menuItem.action(text)
     }
 
     @objc private func share(_ sender: Any?) {

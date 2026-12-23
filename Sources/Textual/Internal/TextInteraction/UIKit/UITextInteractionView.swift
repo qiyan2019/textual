@@ -29,6 +29,7 @@
     var model: TextSelectionModel
     var exclusionRects: [CGRect]
     var openURL: OpenURLAction
+    var menuItem: TextSelectionMenuItem?
 
     weak var inputDelegate: (any UITextInputDelegate)?
 
@@ -91,6 +92,25 @@
           ]
         ]
       )
+    }
+
+    // UIKit asks the text input for the menu of the current selection (`UITextInput.editMenu`).
+    func editMenu(for textRange: UITextRange, suggestedActions: [UIMenuElement]) -> UIMenu? {
+      guard let menuItem, model.selectedPlainText != nil else {
+        return UIMenu(children: suggestedActions)
+      }
+      let action = UIAction(title: menuItem.title) { [weak self] _ in
+        self?.performMenuItem()
+      }
+      return UIMenu(children: [action] + suggestedActions)
+    }
+
+    func performMenuItem() {
+      guard let menuItem, let text = model.selectedPlainText else {
+        return
+      }
+      model.selectedRange = nil
+      menuItem.action(text)
     }
 
     private func setUp() {

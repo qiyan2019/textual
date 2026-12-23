@@ -159,6 +159,26 @@ extension TextualNamespace where Base: View {
     #endif
   }
 
+  /// Adds an item to the menu shown for selected text in ``InlineText`` and ``StructuredText``.
+  ///
+  /// The action receives the selected text in the same format as a plain-text copy. The selection
+  /// is cleared afterwards. Pass `nil` to remove an item set by an ancestor.
+  @available(tvOS, unavailable)
+  @available(watchOS, unavailable)
+  public func textSelectionMenuItem(
+    _ title: String,
+    action: (@MainActor (String) -> Void)?
+  ) -> some View {
+    #if TEXTUAL_ENABLE_TEXT_SELECTION
+      base.environment(
+        \.textSelectionMenuItem,
+        action.map { TextSelectionMenuItem(title: title, action: $0) }
+      )
+    #else
+      base
+    #endif
+  }
+
   /// Sets the spacing used between table cells in ``StructuredText``.
   public func tableCellSpacing(
     horizontal: CGFloat? = nil,
