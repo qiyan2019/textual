@@ -9,14 +9,6 @@
       .init(start: _start.wrappedValue, end: _end.wrappedValue)
     }
 
-    var wrappedStart: TextPosition {
-      _start.wrappedValue
-    }
-
-    var wrappedEnd: TextPosition {
-      _end.wrappedValue
-    }
-
     override var start: UITextPosition { _start }
     override var end: UITextPosition { _end }
 

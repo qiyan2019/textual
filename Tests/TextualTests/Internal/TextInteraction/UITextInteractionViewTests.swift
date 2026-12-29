@@ -53,5 +53,41 @@
       #expect(received == [expected])
       #expect(model.selectedRange == nil)
     }
+
+    @Test func textUnitKeepsOnlyTheOverlappingPart() throws {
+      let model = try TextSelectionModel(fixtureName: "two-paragraphs-bidi")
+      let first = try #require(model.blockRange(for: model.startPosition))
+      let second = try #require(model.blockRange(for: model.endPosition))
+      let left = try #require(model.position(from: first.start, offset: 2))
+      let right = try #require(model.position(from: second.start, offset: 2))
+      let both = TextRange(start: left, end: right)
+      #expect(model.textUnit(both, inBlockAt: left) == TextRange(start: left, end: first.end))
+      #expect(model.textUnit(both, inBlockAt: right) == TextRange(start: second.start, end: right))
+      #expect(model.textUnit(TextRange(start: left, end: left), inBlockAt: left) == nil)
+      #expect(model.textUnit(first, inBlockAt: right) == nil)
+    }
+
+    @Test func tokenizerRespectsParagraphBoundaries() throws {
+      let model = try TextSelectionModel(fixtureName: "two-paragraphs-bidi")
+      let view = UITextInteractionView(
+        model: model, exclusionRects: [], openURL: OpenURLAction { _ in .handled })
+      let first = try #require(model.blockRange(for: model.startPosition))
+      let second = try #require(model.blockRange(for: model.endPosition))
+      // 两个位置的字符偏移相等，但分属相邻段落。向段外查询不能反向构造选区。
+      #expect(model.offset(from: first.end, to: second.start) == 0)
+      for unit: UITextGranularity in [.word, .sentence] {
+        let backward = view.tokenizer.rangeEnclosingPosition(
+          TextPositionBox(second.start), with: unit, inDirection: .storage(.backward))
+        #expect(backward == nil)
+        let forward = view.tokenizer.rangeEnclosingPosition(
+          TextPositionBox(first.end), with: unit, inDirection: .storage(.forward))
+        #expect(forward == nil)
+      }
+
+      let inside = try #require(model.position(from: second.start, offset: 2))
+      let word = try #require(view.tokenizer.rangeEnclosingPosition(
+        TextPositionBox(inside), with: .word, inDirection: .storage(.forward)))
+      #expect(view.text(in: word) == "Another")
+    }
   }
 #endif

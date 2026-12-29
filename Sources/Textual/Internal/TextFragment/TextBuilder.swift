@@ -96,9 +96,16 @@ extension Text {
       return text
     }
 
-    self = textValues.reduce(Text(verbatim: "")) { partialResult, text in
-      partialResult + text
-    }
+    self = Self.joinRuns(textValues[...])
+  }
+
+  // SwiftUI 递归解析拼接树。按中点拆分让栈深只随 log₂(n) 增长，
+  // 叶子仍是原来的 Text，不能丢失链接、附件标记和样式。
+  private static func joinRuns(_ runs: ArraySlice<Text>) -> Text {
+    guard let first = runs.first else { return Text(verbatim: "") }
+    guard runs.count > 1 else { return first }
+    let middle = runs.startIndex + runs.count / 2
+    return joinRuns(runs[..<middle]) + joinRuns(runs[middle...])
   }
 
   private init(placeholderSize size: CGSize) {

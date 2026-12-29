@@ -169,6 +169,11 @@
       layoutCollection.blockRange(for: position)
     }
 
+    func textUnit(_ range: TextRange, inBlockAt position: TextPosition) -> TextRange? {
+      guard !range.isCollapsed else { return nil }
+      return layoutCollection.clampRange(range, layoutIndex: position.indexPath.layout)
+    }
+
     @available(macOS 10.0, *)
     @available(iOS, unavailable)
     @available(visionOS, unavailable)

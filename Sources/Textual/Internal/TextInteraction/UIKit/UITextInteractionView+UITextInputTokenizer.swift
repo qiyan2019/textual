@@ -42,21 +42,10 @@
         return range
       }
 
-      let rawStart = rangeBox.wrappedStart
-      let rawEnd = rangeBox.wrappedEnd
-      let rawPosition = positionBox.wrappedValue
-
-      guard let blockRange = model.blockRange(for: rawPosition) else {
-        return range
-      }
-
-      // Clamp the range to stay within the layout boundaries
-      let clampedRange = TextRange(
-        start: max(rawStart, blockRange.start),
-        end: min(rawEnd, blockRange.end)
-      )
-
-      return TextRangeBox(clampedRange)
+      // 在段首向前选句时，UIKit 可能只返回上一段。先求交，没有重叠时
+      // 本段在该方向上没有可选的词或句，不能构造倒置范围或跨段选中。
+      return model.textUnit(rangeBox.wrappedValue, inBlockAt: positionBox.wrappedValue)
+        .map(TextRangeBox.init)
     }
 
     func isPosition(
