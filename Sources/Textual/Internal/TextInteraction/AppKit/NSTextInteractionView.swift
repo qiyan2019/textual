@@ -22,6 +22,7 @@
 
     private var dragStart: TextPosition?
     private var selectionAnchor: TextPosition?
+    private var mouseMonitor: Any?
 
     init(
       model: TextSelectionModel,
@@ -38,6 +39,37 @@
 
     required init?(coder: NSCoder) {
       fatalError("init(coder:) has not been implemented")
+    }
+
+    // Views in different `StructuredText`s don't share a coordinator, and clicking a view that
+    // doesn't accept first responder never resigns this one, so watch the window's clicks instead.
+    override func viewDidMoveToWindow() {
+      super.viewDidMoveToWindow()
+      if let mouseMonitor {
+        NSEvent.removeMonitor(mouseMonitor)
+        self.mouseMonitor = nil
+      }
+      guard window != nil else { return }
+      mouseMonitor = NSEvent.addLocalMonitorForEvents(matching: .leftMouseDown) {
+        [weak self] event in
+        self?.dismissSelection(for: event)
+        return event
+      }
+    }
+
+    private func dismissSelection(for event: NSEvent) {
+      guard model.selectedRange != nil,
+        let window, event.window === window,
+        let contentView = window.contentView,
+        let hitView = contentView.hitTest(
+          contentView.superview?.convert(event.locationInWindow, from: nil)
+            ?? event.locationInWindow),
+        // Scrolling keeps the selection
+        hitView !== self, !(hitView is NSScroller)
+      else {
+        return
+      }
+      resetSelection()
     }
 
     override func hitTest(_ point: NSPoint) -> NSView? {
